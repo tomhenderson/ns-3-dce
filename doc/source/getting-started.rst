@@ -10,11 +10,15 @@ Introduction
 The DCE ns-3 module provides facilities to execute within ns-3 existing
 implementations of userspace and kernelspace network protocols. 
 
-As of today, the Quagga routing protocol implementation, the CCNx CCN
-implementation, and recent versions of the Linux kernel network stack are
+As of today, the Quagga routing protocol implementation and recent
+versions of the Linux kernel network stack are
 known to run within DCE, hence allowing network protocol experimenters and
 researchers to use the unmodified implementation of their protocols for
 real-world deployments and simulations.
+
+Past versions of DCE (through DCE version 1.10) have supported the CCNx
+CCN implementation, UMIP (Usagi-Patched Mobile IPv6) stack, and the
+FreeBSD networking stack, but these are no longer supported.
 
 .. _build-dce:
 
@@ -34,9 +38,9 @@ First you need to download Bake using Git and set some environment variables:
 
   git clone https://gitlab.com/nsnam/bake.git
   cd bake
-  export PATH=$PATH:`pwd`/build/bin:`pwd`/build/bin_dce
-  export PYTHONPATH=$PYTHONPATH:`pwd`/build/lib
-  export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:`pwd`/build/lib
+  export PATH=`pwd`/build/bin:`pwd`/build/bin_dce${PATH:+:$PATH}
+  export PYTHONPATH=`pwd`/build/lib${PYTHONPATH:+:$PYTHONPATH}
+  export LD_LIBRARY_PATH=`pwd`/build/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}
 
 
 then you can install it using bake:
