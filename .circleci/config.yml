@@ -77,6 +77,7 @@ do_steps: &do_steps
       path: ~/junit
   - store_artifacts:
       path: ~/junit
+  - store_artifacts:
       path: ~/testpy-output
 
 ## Customize the test machine
