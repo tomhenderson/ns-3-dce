@@ -290,8 +290,8 @@ static void run_server (int port, int dur, int nodes, long long bytes_per_second
 
 int main (int argc, char *argv[])
 {
-  long long bytes_per_second = 1000000;
-  int pkt_size = 1500;
+  long long bits_per_second = 1000000;
+  int pkt_size = 1470;
   int port = 5000;
   int nodes = 0;
   int duration = 0;
@@ -301,7 +301,7 @@ int main (int argc, char *argv[])
   while (*arg != 0)
     {
       CHECK_INT_ARG (*arg, "pktsize", pkt_size);
-      CHECK_LLINT_ARG (*arg, "bandwidth", bytes_per_second);
+      CHECK_LLINT_ARG (*arg, "bandwidth", bits_per_second);
       CHECK_INT_ARG (*arg, "port", port);
       CHECK_INT_ARG (*arg, "nodes", nodes);
       CHECK_INT_ARG (*arg, "duration", duration);
@@ -315,11 +315,11 @@ int main (int argc, char *argv[])
   setlinebuf (stdout);
   if (client)
     {
-      run_client (port, to_ip, pkt_size, bytes_per_second / 8.5, duration, nodes, bytes_per_second);
+      run_client (port, to_ip, pkt_size, bits_per_second / 8, duration, nodes, bits_per_second);
     }
   else
     {
-      run_server (port, duration, nodes, bytes_per_second);
+      run_server (port, duration, nodes, bits_per_second / 8);
     }
 
   return 0;

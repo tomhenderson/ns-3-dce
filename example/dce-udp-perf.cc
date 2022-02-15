@@ -1,3 +1,7 @@
+#include <string>
+#include <vector>
+#include <iostream>
+#include <fstream>
 #include "ns3/dce-module.h"
 #include "ns3/core-module.h"
 #include "ns3/point-to-point-module.h"
@@ -18,12 +22,14 @@ int main (int argc, char *argv[])
 {
   Config::SetDefault ("ns3::Ipv4L3Protocol::DefaultTtl", UintegerValue (255));
   std::string delay = "1ns";
-  std::string rate = "5Mbps";
+  std::string rate = "1000Mbps";
+  uint32_t datarate = 100000000; // 100 Mbps
   uint32_t nHops = 1;
   CommandLine cmd;
   bool useKernel = 1;
-  cmd.AddValue ("Delay", "link delay", delay);
-  cmd.AddValue ("Bandwidth", "link bandwidth", rate);
+  cmd.AddValue ("delay", "link delay", delay);
+  cmd.AddValue ("bandwidth", "link bandwidth", rate);
+  cmd.AddValue ("datarate", "datarate (bps)", datarate);
   cmd.AddValue ("nHops", "number of hops between source and destination", nHops);
   cmd.AddValue ("kernel", "Use kernel linux IP stack.", useKernel);
   cmd.Parse (argc, argv);
@@ -114,7 +120,7 @@ int main (int argc, char *argv[])
   std::ostringstream oss;
 
   process.SetBinary ("udp-perf");
-  process.AddArgument ("--duration=10");
+  process.AddArgument ("--duration=50");
   oss << "--nodes=" << (nHops + 1);
   process.AddArgument (oss.str ().c_str ());
   apps = process.Install (serverNode);
@@ -130,15 +136,15 @@ int main (int argc, char *argv[])
   process.AddArgument (oss.str ().c_str ());
   oss.clear ();
   oss.str ("");
-  oss << "--bandwidth=" << DataRate (rate).GetBitRate ();
+  oss << "--bandwidth=" << datarate;
   process.AddArgument (oss.str ().c_str ());
-  process.AddArgument ("--duration=10");
+  process.AddArgument ("--duration=50");
   apps = process.Install (clientNode);
   apps.Start (Seconds (2.0));
 
-  //PointToPointHelper::EnablePcapAll ("process-iperf");
+  //p2p.EnablePcapAll ("process-iperf");
 
-  Simulator::Stop (Seconds (14.0));
+  Simulator::Stop (Seconds (54.0));
   Simulator::Run ();
 
   std::vector <ProcStatus> v = dceManager.GetProcStatus ();
@@ -154,49 +160,36 @@ int main (int argc, char *argv[])
               // This is the server
               char stdoutname[1024];
               sprintf (stdoutname, "files-%d/var/log/%d/stdout", st.GetNode (), st.GetPid ());
-              FILE *f = fopen (stdoutname,"r");
-              char tmp[1024];
-              int l = fread (tmp, 1, sizeof (tmp), f);
-              tmp[l] = 0;
-              fclose (f);
               unsigned long pn = 0;
-              l--;
-              // Seek the last number must be the total packet number.
-              int lvl = 1;
-              while ((l >= 0) && (!isdigit (tmp[l])))
+              std::ifstream f;
+              f.open (stdoutname, std::ifstream::in);
+              if (f.bad ())
                 {
-                  l--;
+                  std::cout << "Can't open file: " << stdoutname << std::endl;
+                  exit (1);
                 }
-              while ((l >= 0) && (isdigit (tmp[l])))
+              std::vector<std::string> str;
+              while (!f.eof ())
                 {
-                  pn += lvl * (tmp[l] - '0');
-                  lvl *= 10;
-                  l--;
+                  std::string temp;
+                  getline(f, temp);
+                  str.push_back (temp);
                 }
-              std::cout << "Packet Number:" << pn << std::endl;
-              std::cout << "Real duration : " << st.GetRealDuration () << std::endl;
-
-              long theoric = (long)(DataRate (rate).GetBitRate ()) / 8.5; // (long) (DataRate (rate).GetBitRate ())/8.192F;
-
-              std::cout <<  "DataRate:" << theoric << std::endl;
-              if (st.GetRealDuration () > 0)
-                {
-                  // Packets / seconds
-                  unsigned long pps = pn / st.GetRealDuration ();
-                  unsigned long Bps = pn * 1500 / st.GetRealDuration ();
-                  std::cout << "Packets / second :" << pps << std::endl;
-                  std::cout << "Bytes / second" << Bps << std::endl;
-                  float rapport = (float)Bps / (float)theoric;
-                  std::cout << "Ratio : " << rapport << std::endl;
-                }
-              if (st.GetRealDuration () <= 10)
-                {
-                  std::cout << "OK " << pn << " TAKE LESS OR EQUAL TIME"  << std::endl;
-                }
+              f.close ();
+              int lastwordpos = str[str.size () - 2].find_last_of (" ");
+              std::string packetcount;
+	      if (lastwordpos != std::string::npos)
+                { // if a space exists
+		  packetcount = str[str.size() - 2].substr(lastwordpos + 1, (str[str.size() - 2].length() - lastwordpos));
+	        }
               else
-                {
-                  std::cout << "KO " << pn << " TAKE MORE TIME THAT REALITY"  << std::endl;
-                }
+                { 
+		  packetcount = str[str.size() - 2];
+	        }
+              std::cout << useKernel << "         "
+                << nHops << "         " 
+                << float(datarate)/1e6 << "        "
+                << packetcount << "   ";  // leave unterminated for execution time appending
             }
         }
     }
