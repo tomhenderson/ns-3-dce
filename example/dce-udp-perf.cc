@@ -120,7 +120,7 @@ int main (int argc, char *argv[])
   std::ostringstream oss;
 
   process.SetBinary ("udp-perf");
-  process.AddArgument ("--duration=50");
+  process.AddArgument ("--duration=100");
   oss << "--nodes=" << (nHops + 1);
   process.AddArgument (oss.str ().c_str ());
   apps = process.Install (serverNode);
@@ -138,13 +138,13 @@ int main (int argc, char *argv[])
   oss.str ("");
   oss << "--bandwidth=" << datarate;
   process.AddArgument (oss.str ().c_str ());
-  process.AddArgument ("--duration=50");
+  process.AddArgument ("--duration=100");
   apps = process.Install (clientNode);
   apps.Start (Seconds (2.0));
 
   //p2p.EnablePcapAll ("process-iperf");
 
-  Simulator::Stop (Seconds (54.0));
+  Simulator::Stop (Seconds (104.0));
   Simulator::Run ();
 
   std::vector <ProcStatus> v = dceManager.GetProcStatus ();
