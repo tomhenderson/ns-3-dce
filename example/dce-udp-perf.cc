@@ -8,6 +8,7 @@
 #include "ns3/internet-module.h"
 #include "ns3/network-module.h"
 #include "ns3/data-rate.h"
+#include "ns3/applications-module.h"
 
 using namespace ns3;
 
@@ -26,12 +27,14 @@ int main (int argc, char *argv[])
   uint32_t datarate = 100000000; // 100 Mbps
   uint32_t nHops = 1;
   CommandLine cmd;
-  bool useKernel = 1;
+  bool useKernel = true;
+  bool useNs3 = false;
   cmd.AddValue ("delay", "link delay", delay);
   cmd.AddValue ("bandwidth", "link bandwidth", rate);
   cmd.AddValue ("datarate", "datarate (bps)", datarate);
   cmd.AddValue ("nHops", "number of hops between source and destination", nHops);
   cmd.AddValue ("kernel", "Use kernel linux IP stack.", useKernel);
+  cmd.AddValue ("ns3", "Use only ns-3.", useNs3);
   cmd.Parse (argc, argv);
 
   NodeContainer nodes;
@@ -52,7 +55,7 @@ int main (int argc, char *argv[])
 
   DceManagerHelper dceManager;
 
-  if (!useKernel)
+  if (!useKernel || useNs3)
     {
       InternetStackHelper stack;
       stack.Install (nodes);
@@ -80,12 +83,15 @@ int main (int argc, char *argv[])
 
 
   // start the ping binaries.
-  dceManager.Install (nodes);
+  if (!useNs3)
+    {
+      dceManager.Install (nodes);
+    }
 
   Ipv4Address serverAddress = interfaces[nHops - 1].GetAddress (1, 0);
   Ipv4Address clientAddress = interfaces[0].GetAddress (0, 0);
 
-  if (useKernel)
+  if (useKernel && !useNs3)
     {
       // Set the routes
       for (uint32_t n = 0; n < nHops + 1; n++)
@@ -119,6 +125,100 @@ int main (int argc, char *argv[])
 
   std::ostringstream oss;
 
+  uint32_t packets = 0;
+  if (useNs3)
+    {
+      uint16_t port = 4000;
+      UdpServerHelper server (port);
+      apps = server.Install (serverNode);
+      apps.Start (Seconds (1.0));
+      apps.Stop (Seconds (103.0));
+
+      UdpClientHelper client (serverAddress, port);
+      client.SetAttribute ("PacketSize", UintegerValue (1470));
+      // convert datarate into number of packets and interval per packet
+      if (datarate == 100000000)
+        {
+          packets = 850343;
+          client.SetAttribute ("Interval", TimeValue (NanoSeconds (117500)));
+        }
+      else if (datarate == 90000000)
+        {
+          packets = 765308;
+          client.SetAttribute ("Interval", TimeValue (NanoSeconds (130600)));
+        }
+      else if (datarate == 80000000)
+        {
+          packets = 680355;
+          client.SetAttribute ("Interval", TimeValue (NanoSeconds (146900)));
+        }
+      else if (datarate == 70000000)
+        {
+          packets = 595239;
+          client.SetAttribute ("Interval", TimeValue (NanoSeconds (168000)));
+        }
+      else if (datarate == 60000000)
+        {
+          packets = 510205;
+          client.SetAttribute ("Interval", TimeValue (NanoSeconds (196000)));
+        }
+      else if (datarate == 50000000)
+        {
+          packets = 425269;
+          client.SetAttribute ("Interval", TimeValue (NanoSeconds (235100)));
+        }
+      else if (datarate == 45000000)
+        {
+          packets = 382753;
+          client.SetAttribute ("Interval", TimeValue (NanoSeconds (261200)));
+        }
+      else if (datarate == 40000000)
+        {
+          packets = 340236;
+          client.SetAttribute ("Interval", TimeValue (NanoSeconds (293900)));
+        }
+      else if (datarate == 35000000)
+        {
+          packets = 297619;
+          client.SetAttribute ("Interval", TimeValue (NanoSeconds (336000)));
+        }
+      else if (datarate == 30000000)
+        {
+          packets = 255202;
+          client.SetAttribute ("Interval", TimeValue (NanoSeconds (391800)));
+        }
+      else if (datarate == 25000000)
+        {
+          packets = 212656;
+          client.SetAttribute ("Interval", TimeValue (NanoSeconds (470200)));
+        }
+      else if (datarate == 20000000)
+        {
+          packets = 170168;
+          client.SetAttribute ("Interval", TimeValue (NanoSeconds (587600)));
+        }
+      else if (datarate == 15000000)
+        {
+          packets = 127651;
+          client.SetAttribute ("Interval", TimeValue (NanoSeconds (783300)));
+        }
+      else if (datarate == 10000000)
+        {
+          packets = 85100;
+          client.SetAttribute ("Interval", TimeValue (NanoSeconds (1175000)));
+        }
+      else if (datarate == 5000000)
+        {
+          packets = 42617;
+          client.SetAttribute ("Interval", TimeValue (NanoSeconds (2346400)));
+        }
+      client.SetAttribute ("MaxPackets", UintegerValue (packets));
+      apps = client.Install (clientNode);
+      apps.Start (Seconds (2.0));
+      apps.Stop (Seconds (102.0));
+    }
+  else
+    {
   process.SetBinary ("udp-perf");
   process.AddArgument ("--duration=100");
   oss << "--nodes=" << (nHops + 1);
@@ -141,11 +241,22 @@ int main (int argc, char *argv[])
   process.AddArgument ("--duration=100");
   apps = process.Install (clientNode);
   apps.Start (Seconds (2.0));
+    }
 
-  //p2p.EnablePcapAll ("process-iperf");
+  //p2p.EnablePcapAll ("dce-udp-perf");
 
   Simulator::Stop (Seconds (104.0));
   Simulator::Run ();
+
+  if (useNs3)
+    {
+      std::cout << -1 << "         "
+        << nHops << "         " 
+        << float(datarate)/1e6 << "        "
+        << packets << "   ";  // leave unterminated for execution time appending
+      Simulator::Destroy ();
+      return 0;
+    }
 
   std::vector <ProcStatus> v = dceManager.GetProcStatus ();
 

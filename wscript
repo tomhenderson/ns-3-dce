@@ -433,7 +433,7 @@ def build_dce_examples(module, bld):
 #                       source=['example/dce-cout-bug.cc'])
                                                                 
 def build_dce_kernel_examples(module, bld):
-    module.add_example(needed = ['core', 'internet', 'dce', 'point-to-point'], 
+    module.add_example(needed = ['core', 'internet', 'dce', 'point-to-point', 'applications'], 
                        target='bin/dce-udp-perf',
                        source=['example/dce-udp-perf.cc'])
 
