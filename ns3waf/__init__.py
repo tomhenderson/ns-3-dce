@@ -81,7 +81,7 @@ def _check_static(conf):
     if Options.options.enable_opt:
     	env['LIB_SUFFIX'] = 'optimized'
     else:
-    	env['LIB_SUFFIX'] = 'debug'
+    	env['LIB_SUFFIX'] = 'default'
     if Options.options.enable_static:
         if sys.platform.startswith('linux') and \
                 env['CXX_NAME'] in ['gcc', 'icc']:
@@ -142,12 +142,9 @@ def _check_win32(conf):
             if _check_compilation_flag(conf, '-Wl,--soname=foo'):
                 env['WL_SONAME_SUPPORTED'] = True
 
-def build_ns3_libname(version, module, profile):
-    return "lib{}-{}-{}".format(version, module, profile)
-
 def _check_dependencies(conf, required, mandatory):
     found = []
-    libcore = build_ns3_libname("*", "core", conf.env['LIB_SUFFIX'])
+    libcore = "ns3-core"
     ns3_dir_pkgconfig = conf.env['NS3_DIR'] + '/lib/pkgconfig'
 
     if not 'NS3_VERSION' in conf.env:
@@ -156,23 +153,14 @@ def _check_dependencies(conf, required, mandatory):
         if len(pcfiles) > 1:
             Logs.errors("Too many candidates, DCE should only see one ns-3 version.")
             return
-        elif len(pcfiles) == 1:
-            match_pkg = os.path.basename(pcfiles[0])
-            lib = re.search("(ns[0-9][\.\-][dev0-9\.]+)", match_pkg)
-            if lib.group(0) is None:
-                Logs.error("Could not find version for the match %s" % match_pkg)
-                return
-
-            version = lib.group(0)
-            conf.env['NS3_VERSION'] = version
-        else:
+        elif len(pcfiles) == 0:
             Logs.error("Could not find " + libcore)
             return
 
     for module in required:
         if module in conf.env['NS3_MODULES_FOUND']:
             continue
-        libname = build_ns3_libname(conf.env['NS3_VERSION'], module.lower(), conf.env['LIB_SUFFIX'])
+        libname = "ns3-{}".format(module)
         retval = conf.check_cfg(package=libname,
             args='--cflags --libs' + (' --static' if conf.env['NS3_ENABLE_STATIC'] else ''),
             mandatory=mandatory,
