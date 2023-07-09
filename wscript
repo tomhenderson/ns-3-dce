@@ -160,7 +160,7 @@ def configure(conf):
 
 
     # Enable C++-11 support
-    conf.env.append_value('CXXFLAGS', '-std=c++11')
+    conf.env.append_value('CXXFLAGS', '-std=c++17')
 
     if Options.options.kernel_stack:
         if not os.path.isdir(Options.options.kernel_stack):
