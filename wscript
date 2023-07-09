@@ -91,7 +91,12 @@ def _check_nonfatal(conf, *args, **kwargs):
 
 def configure(conf):
 
-    conf.env.GLIBC_INSTALL_DIR = os.path.abspath(conf.options.with_glibc)
+    try:
+        conf.env.GLIBC_INSTALL_DIR = os.path.abspath(conf.options.with_glibc)
+    except:
+        Logs.error("--with-glibc argument not set! Please pass a valid directory in --with-glibc argument")
+        raise SystemExit(1)
+        return
 
     if not os.path.exists(conf.env.GLIBC_INSTALL_DIR):
         Logs.error("Custom glibc install directory does not exist ! Please pass a valid directory in --with-glibc argument")
